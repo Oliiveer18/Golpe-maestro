@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Golpe Maestro</title>
+<meta name="claude:search" content="Golpe Maestro es un juego 3D de atracos cooperativo para 1 o 2 jugadores, con vista desde arriba, vista cenital 2D con luces nocturnas y controles táctiles de un solo stick. Atracas una tienda de noche: sigilo, taladro, policía y huida en furgoneta. Se mejora al personaje con el dinero. Parecido a Payday en versión casual.">
+<style>
+:root{--ac:#ffb020;--rd:#ff4d4d;--gr:#3ddc84}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0d12;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hide{display:none!important}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+#hud{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#hud>*{pointer-events:none}
+.zone{position:absolute;top:0;bottom:0;pointer-events:auto!important;touch-action:none}
+#zL{left:0;width:62%}
+#tl{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));width:170px}
+.bar{height:14px;background:#0009;border-radius:8px;overflow:hidden;border:2px solid #fff5}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(#6df0a0,#2fc46f);transition:width .15s}
+#carry{margin-top:5px;font-size:13px;font-weight:800;text-shadow:0 2px 4px #000}
+#cbar{height:8px;margin-top:3px;background:#0009;border-radius:5px;overflow:hidden;border:1px solid #fff4}#cbar i{display:block;height:100%;width:0;background:#ffb020}
+#tc{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);text-align:center;width:60vw;max-width:420px}
+#status{display:inline-block;padding:5px 13px;border-radius:14px;background:#000a;font-weight:800;font-size:13px;white-space:nowrap}
+#status.al{background:#d12a2a;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{background:#ff6a2e}}
+#guide{margin-top:7px;background:#ffffffee;color:#1a2040;border-radius:14px;padding:7px 12px;font-weight:800;font-size:14px;line-height:1.25;box-shadow:0 3px 10px #0007}
+#tr{position:absolute;right:calc(58px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));text-align:right;text-shadow:0 2px 4px #000}
+#money{font-size:16px;font-weight:900;color:#9bffb8;background:#000a;padding:4px 10px;border-radius:12px}
+#bPause{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));width:40px;height:40px;border-radius:50%;background:#0009;font-size:16px;pointer-events:auto!important}
+#toasts{position:absolute;left:50%;top:calc(84px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;width:80vw;max-width:460px;pointer-events:none}
+.toast{background:#000a;border-radius:10px;padding:4px 10px;font-size:12px;font-weight:700;text-align:center;animation:fin .2s}
+.toast.bad{background:#a01818dd}.toast.good{background:#1d7a3fdd}
+@keyframes fin{from{opacity:0;transform:translateY(-6px)}}
+#flash{position:absolute;inset:0;box-shadow:inset 0 0 90px 10px #ff1a1a;opacity:0;transition:opacity .3s}
+#flash.on{opacity:.28;animation:fl .7s infinite alternate}
+#flash.hurt{opacity:.8;transition:none}
+@keyframes fl{to{opacity:.08}}
+.ico{position:absolute;transform:translate(-50%,-100%);font-size:22px;filter:drop-shadow(0 2px 3px #000);animation:bob 1s infinite alternate ease-in-out}
+@keyframes bob{to{margin-top:-6px}}
+#gmark{position:absolute;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:#ffffffee;color:#111;display:flex;align-items:center;justify-content:center;font-size:22px;border:3px solid #ffb020;box-shadow:0 3px 8px #000a}
+#ring{position:absolute;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:conic-gradient(#ffb020 calc(var(--p,0)*1%),#ffffff44 0);-webkit-mask:radial-gradient(circle,transparent 17px,#000 18px);mask:radial-gradient(circle,transparent 17px,#000 18px)}
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:19px;color:#9bffb8;text-shadow:0 2px 4px #000;animation:pop 1s forwards}
+@keyframes pop{to{transform:translate(-50%,-190%);opacity:0}}
+#joy{position:absolute;width:120px;height:120px;border-radius:50%;background:#ffffff1a;border:2px solid #fff5;left:28px;bottom:32px;pointer-events:none}
+#joy::before{content:"";position:absolute;inset:30px;border-radius:50%;border:2px dashed #6dff9a88}
+#joy::after{content:"SIGILO";position:absolute;left:0;right:0;top:-18px;text-align:center;font-size:10px;font-weight:800;color:#6dff9acc;opacity:0}
+#joy.sn::after{opacity:1}
+#knob{position:absolute;width:52px;height:52px;border-radius:50%;background:#ffffff77;left:34px;top:34px}
+#joy.sn #knob{background:#6dff9aaa}
+.rb{position:absolute;border-radius:50%;background:#1b2330cc;border:3px solid #fff6;font-size:28px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto!important;touch-action:none;line-height:1}
+.rb small{font-size:10px;font-weight:800;margin-top:3px;opacity:.9}
+.rb:active{filter:brightness(1.3)}
+#bShout{right:calc(24px + env(safe-area-inset-right));bottom:150px;width:68px;height:68px}
+#bShoot{right:calc(28px + env(safe-area-inset-right));bottom:34px;width:100px;height:100px;background:#c92d3acc;font-size:38px}
+#bHuir{left:50%;transform:translateX(-50%);bottom:30px;width:auto;height:68px;border-radius:34px;padding:0 28px;background:#1ea35acc;font-size:22px;animation:pu .6s infinite alternate}
+@keyframes pu{to{filter:brightness(1.4)}}
+#scr{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:radial-gradient(ellipse at 50% 20%,#1d2a40d0,#07090df0);padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y}
+#scr *{touch-action:manipulation}
+.card{width:100%;max-width:520px;margin:auto}
+h1{margin:0;font-size:34px;letter-spacing:2px;text-align:center;font-weight:900;text-shadow:0 3px 0 #000}
+h1 b{color:var(--ac)}
+h2{margin:14px 0 8px;font-size:15px;letter-spacing:1px;text-transform:uppercase;opacity:.8}
+.sub{text-align:center;opacity:.75;font-size:14px;margin:6px 0 20px}
+.b{display:block;width:100%;padding:15px;margin:9px 0;border-radius:14px;background:#26324a;font-weight:800;font-size:16px;text-align:center}
+.b.pri{background:linear-gradient(#ffb020,#e08a00);color:#1a1100}
+.b.sec{background:#1a2234}
+.row{display:flex;gap:8px;align-items:center}
+.stat{flex:1;background:#ffffff12;border-radius:12px;padding:8px 10px;text-align:center;font-size:12px}
+.stat b{display:block;font-size:18px;color:#8cf5a8}
+.heist{background:#ffffff10;border-radius:14px;padding:12px;margin:8px 0;border:1px solid #ffffff18}
+.heist.soon{opacity:.55}
+.heist h3{margin:0 0 4px;font-size:17px}
+.heist p{margin:0 0 8px;font-size:13px;opacity:.8}
+.heist .lock{font-size:12px;color:#ff9a9a}
+.up{display:flex;align-items:center;gap:8px;background:#ffffff0e;border-radius:12px;padding:8px 10px;margin:6px 0}
+.up .n{flex:1;font-size:14px}.up .n small{display:block;opacity:.65;font-size:11px}
+.pips{display:flex;gap:3px;margin-top:4px}.pips i{width:14px;height:6px;border-radius:3px;background:#fff3}.pips i.f{background:var(--ac)}
+.up button{padding:8px 11px;border-radius:10px;background:#2f7a4b;font-weight:800;font-size:13px}
+.up button:disabled{background:#333;opacity:.5}
+.code{font-size:44px;font-weight:900;letter-spacing:8px;text-align:center;color:var(--ac);margin:14px 0}
+input.t{width:100%;padding:14px;border-radius:12px;border:2px solid #fff3;background:#0008;color:#fff;font-size:26px;text-align:center;letter-spacing:6px;text-transform:uppercase;font-weight:800;-webkit-user-select:text;user-select:text}
+.res td{padding:3px 6px}.res{width:100%;font-size:14px;margin:8px 0}
+.big{font-size:26px;font-weight:900;text-align:center;margin:8px 0}
+.win{color:var(--gr)}.lose{color:var(--rd)}
+@media (max-width:560px){#tc{top:calc(54px + env(safe-area-inset-top));width:92vw}#tl{width:150px}#tr{right:calc(58px + env(safe-area-inset-right))}#toasts{top:calc(142px + env(safe-area-inset-top))}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" class="hide">
+ <div class="zone" id="zL"></div>
+ <div id="icons"></div>
+ <div id="tl"><div class="bar"><i id="hpB"></i></div><div id="carry"></div><div id="cbar"><i></i></div></div>
+ <div id="tc"><div id="status"></div><div id="guide"></div></div>
+ <div id="tr"><div id="money"></div></div>
+ <button id="bPause">⏸</button>
+ <div id="toasts"></div>
+ <div id="flash"></div>
+ <div id="gmark" class="hide"></div>
+ <div id="ring" class="hide"></div>
+ <div id="joy"><div id="knob"></div></div>
+ <button class="rb" id="bShout">📢<small>AL SUELO</small></button>
+ <button class="rb" id="bShoot">🔫</button>
+ <button class="rb hide" id="bHuir">🚐 ¡HUIR!</button>
+</div>
+<div id="scr"></div>

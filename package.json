@@ -1,0 +1,10 @@
+{
+  "name": "golpe-maestro",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Golpe Maestro: atracos cooperativos (1-2 jugadores) con el motor visual de Costa Muerta",
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "three": "0.160.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
