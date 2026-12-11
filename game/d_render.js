@@ -63,7 +63,7 @@ function mkEntHuman(kind,e){
  return{obj:holder,K,yaw,px:0,pz:0,pr:0,sp:0,init:false,lie:0}}
 function updHuman(m,e,kind,dt){
  const o=m.obj;o.position.set(e.x,0,e.z);o.rotation.y=e.ry;
- if(!m.init){m.px=e.x;m.pz=e.z;m.pr=e.ry;m.init=true}
+ if(!m.init){m.px=e.x;m.pz=e.z;m.pr=e.ry;m._ox=e.x;m._oz=e.z;m.init=true}
  const sp=dt>0?Math.hypot(e.x-m.px,e.z-m.pz)/dt:0,turn=dt>0?angDiff(e.ry,m.pr)/dt:0;m.px=e.x;m.pz=e.z;m.pr=e.ry;m.sp=lerp(m.sp,Math.min(sp,8),.3);
  let lie=0,armed=false,crouch=false;
  if(kind==='p'){lie=e.down?-1:0;armed=!!(e.armed||e.weaponT>0);crouch=!!e.crouch}
@@ -71,7 +71,9 @@ function updHuman(m,e,kind,dt){
  else if(kind==='k'){armed=true}
  else{lie=e.st==='p'?1:0;crouch=e.st==='s'}
  m.lie=lerp(m.lie,lie,Math.min(1,dt*9));
- m.K.update(dt,m.sp/SC,clamp(turn,-8,8),{crouch,aim:armed});
+ const vx=dt>0?(e.x-m._ox)/dt:0,vz=dt>0?(e.z-m._oz)/dt:0;m._ox=e.x;m._oz=e.z;
+ const rel=m.sp>.4?angDiff(Math.atan2(vx,vz),e.ry):0;
+ m.K.update(dt,m.sp/SC,clamp(turn,-8,8),{crouch,aim:armed,dir:m.dirS=lerpAng(m.dirS||0,rel,Math.min(1,dt*10))});
  m.yaw.rotation.x=m.lie*PI/2;m.yaw.position.y=Math.abs(m.lie)*.26}
 /* ---- botín ---- */
 function lootMesh(type){
@@ -227,6 +229,11 @@ function renderFrame(dt){
  const me=idle?null:(v.players[NET.myIdx]||v.players[0]);
  if(idle){R.cx=Math.sin(R.pulse*.2)*6;R.cz=Math.sin(R.pulse*.13)*2}
  else if(me){R.cx=lerp(R.cx,me.x,Math.min(1,dt*7));R.cz=lerp(R.cz,me.z,Math.min(1,dt*7))}
+ if(!R.aimL){R.aimL=new THREE.Mesh(BOXG,new THREE.MeshBasicMaterial({color:col('#ff4a5a'),transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));R.aimL.scale.set(.035,.02,1);R.aimL.renderOrder=3;R.world.add(R.aimL)}
+ if(R.aimL.parent!==R.world)R.world.add(R.aimL);
+ const showAim=!idle&&me&&!me.down&&IN.aimOn;R.aimL.visible=!!showAim;
+ if(showAim){let L=9;const dx=Math.sin(me.ry),dz=Math.cos(me.ry);for(const w of M.walls){if(w.t==='low'||w.t==='glass'||w.t==='car')continue;const t=segBox(me.x,me.z,me.x+dx*L,me.z+dz*L,w.b);if(t>=0&&t*L<L)L=t*L}
+  R.aimL.scale.z=L;R.aimL.position.set(me.x+dx*(L/2+.5),1.15,me.z+dz*(L/2+.5));R.aimL.rotation.y=me.ry;R.aimL.scale.z=Math.max(.2,L-.5)}
  R.shake=Math.max(0,R.shake-dt*2.5);const sk=R.shake*.3;
  const pitch=1.08,D=R.cam.aspect<1?15:13.5;
  const cpx=R.cx+(Math.random()-.5)*sk,cpy=D*Math.sin(pitch)+1+(Math.random()-.5)*sk,cpz=R.cz+D*Math.cos(pitch);

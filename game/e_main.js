@@ -1,6 +1,6 @@
 /* ================= ENTRADA ================= */
 let V=null,W=null,MODE='menu',curMap=null,PAUSED=false;
-const IN={jx:0,jy:0,sh:false,an:0,sn:0,cr:false,cy:PI,keys:{},ksh:false,pad:{x:0,y:0,sh:false,prev:[]},sneak:false};
+const IN={jx:0,jy:0,ax:0,az:0,am:0,fr:false,msh:false,mouse:null,sh:false,an:0,sn:0,cr:false,cy:PI,keys:{},ksh:false,pad:{x:0,y:0,rx:0,ry:0,sh:false,prev:[]},sneak:false};
 const NET={role:'solo',peer:null,conn:null,code:'',myIdx:0,partner:null,connected:false,evq:[]};
 function setupInput(){
  const zL=$('zL'),joy=$('joy'),knob=$('knob');let jp=null;
@@ -13,6 +13,17 @@ function setupInput(){
  zL.addEventListener('pointerup',jend);zL.addEventListener('pointercancel',jend);
  const bind=(id,down,up)=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();try{el.setPointerCapture(e.pointerId)}catch(_){}down()});
   if(up){el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}};
+ const zR=$('zR'),joyR=$('joyR'),knobR=$('knobR');let jr=null;
+ const rrest=()=>{joyR.style.right='28px';joyR.style.left='auto';joyR.style.top='auto';joyR.style.bottom='32px';knobR.style.left='34px';knobR.style.top='34px';joyR.classList.remove('fr')};
+ zR.addEventListener('pointerdown',e=>{if(jr)return;audioInit();jr={id:e.pointerId,x:e.clientX,y:e.clientY};try{zR.setPointerCapture(e.pointerId)}catch(_){}
+  joyR.style.left=(e.clientX-60)+'px';joyR.style.top=(e.clientY-60)+'px';joyR.style.right='auto';joyR.style.bottom='auto';knobR.style.left='34px';knobR.style.top='34px'});
+ zR.addEventListener('pointermove',e=>{if(!jr||e.pointerId!==jr.id)return;let dx=e.clientX-jr.x,dy=e.clientY-jr.y;const d=Math.hypot(dx,dy),R=55;if(d>R){dx=dx/d*R;dy=dy/d*R}
+  const t=Math.min(1,d/R);IN.am=t;if(t>.2){const h=Math.max(1,Math.hypot(dx,dy));IN.ax=dx/h;IN.az=dy/h}
+  IN.fr=t>.82;knobR.style.left=(34+dx)+'px';knobR.style.top=(34+dy)+'px';joyR.classList.toggle('fr',IN.fr)});
+ const rend=e=>{if(jr&&e.pointerId===jr.id){jr=null;IN.am=0;IN.fr=false;rrest()}};
+ zR.addEventListener('pointerup',rend);zR.addEventListener('pointercancel',rend);
+ addEventListener('mousemove',e=>{IN.mouse={x:e.clientX,y:e.clientY}});
+ zR.addEventListener('mousedown',e=>{if(e.button===0)IN.msh=true});addEventListener('mouseup',()=>{IN.msh=false});
  bind('bHuir',()=>{IN.an++});
  bind('bShoot',()=>{IN.sh=true},()=>{IN.sh=false});
  bind('bShout',()=>{IN.sn++});
@@ -23,8 +34,8 @@ function setupInput(){
 }
 function pollPad(dt){
  const gps=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const g of gps)if(g){gp=g;break}
- if(!gp){IN.pad.x=IN.pad.y=0;IN.pad.sh=false;return}
- const dz=v=>Math.abs(v)<.18?0:v;IN.pad.x=dz(gp.axes[0]||0);IN.pad.y=dz(gp.axes[1]||0);
+ if(!gp){IN.pad.x=IN.pad.y=0;IN.pad.rx=IN.pad.ry=0;IN.pad.sh=false;return}
+ const dz=v=>Math.abs(v)<.18?0:v;IN.pad.x=dz(gp.axes[0]||0);IN.pad.y=dz(gp.axes[1]||0);IN.pad.rx=dz(gp.axes[2]||0);IN.pad.ry=dz(gp.axes[3]||0);
  const b=i=>gp.buttons[i]&&gp.buttons[i].pressed,pv=IN.pad.prev;
  IN.pad.sh=!!(b(7)||b(5));
  if(MODE==='play'){if(b(0)&&!pv[0])IN.an++;if((b(2)&&!pv[2])||(b(1)&&!pv[1]))IN.sn++}
@@ -34,7 +45,12 @@ function getInput(){
  let l=Math.hypot(jx,jy),cr=!!k.shift;
  if(l<.12){jx=jy=0}else{if(l<.55)cr=true;jx/=l;jy/=l}
  IN.cr=cr;
- return{mx:jx,mz:jy,sh:IN.sh||IN.ksh||IN.pad.sh,an:IN.an,sn:IN.sn,cr}}
+ let ax=0,az=0,am=0;const fire=IN.sh||IN.ksh||IN.pad.sh||IN.msh||IN.fr;
+ if(IN.am>.2){ax=IN.ax;az=IN.az;am=1}
+ const pr=Math.hypot(IN.pad.rx,IN.pad.ry);if(pr>.25){ax=IN.pad.rx/pr;az=IN.pad.ry/pr;am=1}
+ if(!am&&IN.mouse&&V&&MODE==='play'){const me=V.players[NET.myIdx];if(me){const s=R.toNDC(me.x,0,me.z),px=(s.x+1)/2*innerWidth,py=(1-s.y)/2*innerHeight,dx=IN.mouse.x-px,dy=IN.mouse.y-py,d=Math.hypot(dx,dy);if(d>40){ax=dx/d;az=dy/d;am=1}}}
+ IN.aimOn=!!am;
+ return{mx:jx,mz:jy,ax,az,am,sh:fire,an:IN.an,sn:IN.sn,cr}}
 
 /* ================= RED (PeerJS) ================= */
 function netSend(o){try{if(NET.conn&&NET.conn.open)NET.conn.send(o)}catch(e){}}
@@ -64,7 +80,7 @@ function onNetData(d){
  if(!d||!d.t)return;
  if(NET.role==='host'){
   if(d.t==='hello'){const first=!NET.connected;NET.partner={stats:d.stats};NET.connected=true;if(first)netSend({t:'welcome'});if(first&&(MODE==='wait'||MODE==='hub')){MODE='hub';screenHub()}}
-  else if(d.t==='in'&&W&&W.players[1]){const i=W.players[1].in;i.mx=+d.mx||0;i.mz=+d.mz||0;i.sh=!!d.sh;i.an=d.an|0;i.sn=d.sn|0;i.cr=!!d.cr}}
+  else if(d.t==='in'&&W&&W.players[1]){const i=W.players[1].in;i.mx=+d.mx||0;i.mz=+d.mz||0;i.ax=+d.ax||0;i.az=+d.az||0;i.am=+d.am||0;i.sh=!!d.sh;i.an=d.an|0;i.sn=d.sn|0;i.cr=!!d.cr}}
  else{
   if(d.t==='welcome'){NET.connected=true;NET.myIdx=1;MODE='hub';screenHub()}
   else if(d.t==='start'){curMap=d.map;NET.myIdx=1;V=newView(MAPS[d.map]);beginPlay(MAPS[d.map])}
@@ -248,7 +264,7 @@ function frame(now){
   if(NET.role==='host'&&NET.connected&&MODE!=='hub'){_snapT-=dt;if(_snapT<=0){_snapT=.066;netSend(Object.assign({t:'snap'},makeSnap()))}}}
  else if(V&&NET.role==='guest'){
   smoothView(dt);
-  if(MODE==='play'){_inT-=dt;if(_inT<=0){_inT=.05;const i=getInput();netSend({t:'in',mx:i.mx,mz:i.mz,sh:i.sh,an:i.an,sn:i.sn,cr:i.cr})}}}
+  if(MODE==='play'){_inT-=dt;if(_inT<=0){_inT=.05;const i=getInput();netSend({t:'in',mx:i.mx,mz:i.mz,ax:i.ax,az:i.az,am:i.am,sh:i.sh,an:i.an,sn:i.sn,cr:i.cr})}}}
  if(V&&MODE==='play')updHud();
  if(V&&MODE==='play')IN.cy=PI;else if(V)IN.cy+=dt*.15;
  renderFrame(dt)}

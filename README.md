@@ -24,3 +24,13 @@ npm run build   # genera index.html (autocontenido)
 ## Estado
 
 Fase 1: tienda con soldados de Costa Muerta. Joyería y banco, pendientes.
+
+## Controles (como KK)
+
+| | Táctil | Mando PS5 | PC |
+|---|---|---|---|
+| Mover | Stick izquierdo (inclinación suave = sigilo) | Stick izquierdo | WASD (Shift = sigilo) |
+| Apuntar | Stick derecho flotante | Stick derecho | Ratón |
+| Disparar | Empujar el stick derecho al borde, o botón 🔫 | R2 / R1 | Clic / Espacio |
+| Al suelo | Botón 📢 | ○ / □ | Q |
+| Acciones (botín, taladro, puertas) | Automáticas al acercarte | ✕ | E |

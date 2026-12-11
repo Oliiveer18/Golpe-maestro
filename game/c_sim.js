@@ -73,7 +73,7 @@ function makeWorld(mapId,pls){
  const W={map:M,t:0,phase:'play',alarm:false,copT:-1,copsHere:false,waveN:0,waveT:0,ev:[],players:[],guards:[],civs:[],cops:[],loot:[],doors:{},hasKey:false,breaker:false,
   vault:{st:'locked',p:0,jamI:0,owner:null,nz:0},secured:{v:0,n:0},shots:0,kills:0,kos:0,endT:0,loseT:0,nid:1,res:null,cams:M.cams.map((c,i)=>({x:c.x,z:c.z,base:Math.atan2(c.tx-c.x,c.tz-c.z),sw:c.sw,ph:i*1.7,meter:0})),pre:0};
  pls.forEach((pl,i)=>{const sp=M.spawn[i]||M.spawn[0],s=pl.stats;
-  W.players.push({id:'p'+i,idx:i,name:pl.name,x:sp[0],z:sp[1],ry:PI,hp:s.hp,max:s.hp,down:false,downT:0,out:false,crouch:false,weaponT:0,fireCd:0,shoutCd:0,cw:0,cv:0,cap:s.cap,spd:s.spd,stl:s.stl,drl:s.drl,gun:s.gun,rev:0,revTick:false,dw:0,dk:'',dwf:0,in:{mx:0,mz:0,sh:false,ah:false,an:0,sn:0,cr:false},lan:0,lsn:0})});
+  W.players.push({id:'p'+i,idx:i,name:pl.name,x:sp[0],z:sp[1],ry:PI,hp:s.hp,max:s.hp,down:false,downT:0,out:false,crouch:false,weaponT:0,fireCd:0,shoutCd:0,cw:0,cv:0,cap:s.cap,spd:s.spd,stl:s.stl,drl:s.drl,gun:s.gun,rev:0,revTick:false,dw:0,dk:'',dwf:0,in:{mx:0,mz:0,ax:0,az:0,am:0,sh:false,ah:false,an:0,sn:0,cr:false},lan:0,lsn:0})});
  M.guards.forEach((g,i)=>{const a=g.route[0],b=g.route[1];W.guards.push({id:'g'+i,x:a[0],z:a[1],ry:Math.atan2(b[0]-a[0],b[1]-a[1]),hp:60,st:'p',meter:0,route:g.route,ri:1,wait:0,path:null,pi:0,pathT:0,gx:0,gz:0,fireCd:1.5,sx:0,sz:0,susT:0,lx:0,lz:0,seen:0})});
  M.civs.forEach((c,i)=>W.civs.push({id:'c'+i,x:c.x,z:c.z,ry:rnd(0,TAU),st:'i',role:c.role||'',key:c.role==='key',hx:c.x,hz:c.z,wait:rnd(0,3),tx:c.x,tz:c.z,path:null,pi:0,pathT:0,gx:0,gz:0,callT:0,called:false,proneT:0,out:false}));
  let n=0;
@@ -102,7 +102,8 @@ function playerFire(W,p){
  let tgt=null,bs=1e9;
  for(const e of enemiesOf(W)){const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);if(d>22||!losClear(W,p.x,p.z,e.x,e.z))continue;
   const sc=d+Math.abs(angDiff(Math.atan2(dx,dz),p.ry))*6;if(sc<bs){bs=sc;tgt=e}}
- let ang=p.ry;if(tgt)ang=Math.atan2(tgt.x-p.x,tgt.z-p.z);
+ let ang=p.ry;const aimed=p.in.am>0;
+ if(tgt&&(!aimed||Math.abs(angDiff(Math.atan2(tgt.x-p.x,tgt.z-p.z),p.ry))<.16))ang=Math.atan2(tgt.x-p.x,tgt.z-p.z);
  ang+=rnd(-.05,.05);p.ry=lerpAng(p.ry,ang,.8);
  const dx=Math.sin(ang),dz=Math.cos(ang);let best=24,hit=null;
  for(const w of W.walls){if(!isTall(w))continue;const t=segBox(p.x,p.z,p.x+dx*24,p.z+dz*24,w.b);if(t>=0&&t*24<best)best=t*24}
@@ -124,7 +125,8 @@ function updPlayer(W,p,dt){
  let mx=inp.mx,mz=inp.mz;const m=Math.hypot(mx,mz);if(m>1){mx/=m;mz/=m}
  const spd=PSPEED*(1+.04*p.spd)*(p.crouch?.55:1)*(1-.0125*p.cw)*(p.weaponT>0?.94:1);
  p.x+=mx*spd*dt;p.z+=mz*spd*dt;collideEnt(W,p,.42);
- if(m>.1)p.ry=lerpAng(p.ry,Math.atan2(mx,mz),Math.min(1,dt*12));
+ if(inp.am>0)p.ry=lerpAng(p.ry,Math.atan2(inp.ax,inp.az),Math.min(1,dt*20));
+ else if(m>.1)p.ry=lerpAng(p.ry,Math.atan2(mx,mz),Math.min(1,dt*12));
  if(inp.sh&&p.fireCd<=0)playerFire(W,p);
  if(shout&&p.shoutCd<=0)doShout(W,p);
  const it=interactFor(W,p);
